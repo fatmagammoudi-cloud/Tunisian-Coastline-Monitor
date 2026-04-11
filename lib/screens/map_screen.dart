@@ -19,6 +19,10 @@ class _MapScreenState extends State<MapScreen> {
   /// Map controller for programmatic control
   final MapController _mapController = MapController();
 
+  static const double _defaultZoom = 6.5;
+  static const double _minZoom = 5.0;
+  static const double _maxZoom = 15.0;
+
   /// Currently selected site
   CoastalSite? _selectedSite;
 
@@ -58,9 +62,9 @@ class _MapScreenState extends State<MapScreen> {
                 options: MapOptions(
                   // Center on Tunisia
                   initialCenter: const LatLng(34.0, 9.0),
-                  initialZoom: 6.5,
-                  minZoom: 5.0,
-                  maxZoom: 15.0,
+                  initialZoom: _defaultZoom,
+                  minZoom: _minZoom,
+                  maxZoom: _maxZoom,
                   onTap: (tapPosition, point) {
                     // Deselect site when tapping on empty space
                     setState(() {
@@ -92,6 +96,12 @@ class _MapScreenState extends State<MapScreen> {
                 ],
               ),
 
+              Positioned(
+                top: 16,
+                right: 16,
+                child: _buildZoomControls(),
+              ),
+
               // Site detail sheet (shows when a site is selected)
               if (_selectedSite != null) _buildSiteDetailSheet(_selectedSite!),
             ],
@@ -99,6 +109,86 @@ class _MapScreenState extends State<MapScreen> {
         },
       ),
     );
+  }
+
+  Widget _buildZoomControls() {
+    final theme = Theme.of(context);
+    final borderColor = theme.colorScheme.outline.withOpacity(0.25);
+
+    return SafeArea(
+      child: Container(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface.withOpacity(0.92),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.16),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildZoomButton(
+              icon: Icons.add,
+              onPressed: _zoomIn,
+              tooltip: 'Zoom in',
+            ),
+            Container(
+              width: 44,
+              height: 1,
+              color: borderColor,
+            ),
+            _buildZoomButton(
+              icon: Icons.remove,
+              onPressed: _zoomOut,
+              tooltip: 'Zoom out',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildZoomButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+    required String tooltip,
+  }) {
+    final theme = Theme.of(context);
+
+    return IconButton(
+      onPressed: onPressed,
+      icon: Icon(icon),
+      tooltip: tooltip,
+      iconSize: 26,
+      splashRadius: 24,
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(52, 52),
+        foregroundColor: theme.colorScheme.primary,
+        shape: const CircleBorder(),
+      ),
+    );
+  }
+
+  void _zoomIn() {
+    _updateZoom(1.0);
+  }
+
+  void _zoomOut() {
+    _updateZoom(-1.0);
+  }
+
+  void _updateZoom(double delta) {
+    final camera = _mapController.camera;
+    final nextZoom = (camera.zoom + delta).clamp(_minZoom, _maxZoom).toDouble();
+
+    if (nextZoom == camera.zoom) return;
+    _mapController.move(camera.center, nextZoom);
   }
 
   /// Builds a marker for a coastal site
